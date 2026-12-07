@@ -16,13 +16,33 @@ canvas{display:block}
 #intro{position:fixed;inset:0;background:#10141aee;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
 #intro h1{margin:0;font-size:26px;color:var(--ac)}#intro p{margin:0;max-width:420px;line-height:1.5}
 #go{margin-top:12px;padding:14px 34px;font-size:18px;font-weight:700;border:0;border-radius:30px;background:var(--ac);color:#111}
+#sights{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+#sight{z-index:3}#hud,#msg{z-index:4}.b{z-index:5}
+#sel{position:fixed;inset:0;background:#10141acc;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;z-index:9}
+#sel h2{margin:0;color:var(--ac)}#sel .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#sel button{padding:14px 22px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:var(--ac);color:#111}#sel .x{background:#444;color:#fff;font-size:14px}
+#lb{position:fixed;inset:0;background:#10141af2;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 14px 14px;z-index:12;overflow:auto;touch-action:pan-y}
+#lb h2{margin:0 0 10px;color:var(--ac)}#lbT{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+#lbT button,#lbX,#lbB{padding:9px 14px;font-size:14px;font-weight:700;border:0;border-radius:12px;background:#333;color:#fff}#lbT button.on{background:var(--ac);color:#111}
+#lbL{width:100%;max-width:460px}.lr{display:flex;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff14;margin-bottom:6px;font-size:16px}.lr b{width:42px}.lr span{flex:1;text-align:left}.lr i{font-style:normal;font-weight:700;color:var(--ac)}.lr.me{background:#f2c23044;outline:2px solid var(--ac)}
+#lbX{margin-top:12px;background:var(--ac);color:#111}#lbB{margin-top:6px;background:#2d7a4a}
 </style></head><body>
-<div id="hud"></div><div id="msg"></div><canvas id="sight" width="220" height="220"></canvas>
+<div id="hud"></div><div id="msg"></div><canvas id="sights"></canvas><canvas id="sight" width="220" height="220"></canvas>
 <div id="joy"><div id="knob"></div></div>
 <button class="b" id="aimB">🎯<br>AIM</button><button class="b" id="fireB">FIRE</button>
 <div id="intro"><h1>CALIBER SHOOTING<br>SPORTS ACADEMY</h1><p>10 मीटर एयर राइफल • एयर पिस्टल<br>अंडरग्राउंड अकेडमी – 14 लेन (लेन 1-2 EST)</p>
-<p style="font-size:13px;opacity:.8">चलना: WASD / जॉयस्टिक • कैमरा: स्क्रीन ड्रैग<br>खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाएँ, फिर क्रॉस सेंटर में हो तब FIRE (Space)। 10 शॉट की सीरीज़।</p>
-<button id="go">शुरू करें</button></div>
+<p style="font-size:13px;opacity:.8">चलना: WASD / जॉयस्टिक • कैमरा: स्क्रीन ड्रैग<br>खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाएँ, फिर पिस्टल/राइफल और 40 या 60 शॉट का मैच चुनें। साइट मिलाकर FIRE (Space)। हर सीरीज़ 10 शॉट की। कोच ऑफ़िस में मेडल-सर्टिफ़िकेट देखें।</p>
+<input id="pn" maxlength="16" placeholder="अपना नाम लिखिए" style="margin-top:8px;padding:12px 16px;font-size:17px;border-radius:12px;border:0;text-align:center;width:220px"><button id="go">शुरू करें</button><button id="lbB" onclick="showLB()">🏆 स्कोरबोर्ड देखें</button></div>
+<div id="lb"><h2>🏆 स्कोरबोर्ड</h2><div id="lbT"></div><div id="lbL"></div><button id="lbX">बंद करें</button></div>
+<div id="sel"><h2 id="selT"></h2><div class="row" id="selR"></div><button class="x" id="selX">रद्द करें</button></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,query,where,orderBy,limit,getDocs,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyB-uzkdos2_XAKkGf9WXI4xyDKXHKMB9qQ",authDomain:"caliber-academy-74f9f.firebaseapp.com",projectId:"caliber-academy-74f9f",storageBucket:"caliber-academy-74f9f.firebasestorage.app",messagingSenderId:"1074974082635",appId:"1:1074974082635:web:c90cc0d2a1f57b870d2fce"});
+const db=getFirestore(app);
+window.saveScore=async(r)=>{try{await addDoc(collection(db,"scores"),{name:String(r.name).slice(0,16),weapon:r.weapon,shots:r.shots,score:r.score,t:serverTimestamp()});return true}catch(e){console.error(e);return false}};
+window.loadScores=async(weapon,shots)=>{try{const q=query(collection(db,"scores"),where("weapon","==",weapon),where("shots","==",shots),orderBy("score","desc"),limit(50));const sn=await getDocs(q);return sn.docs.map(d=>d.data())}catch(e){console.error(e);return null}};
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const T=THREE,$=id=>document.getElementById(id);
@@ -73,9 +93,15 @@ box(.6,1.2,5,0xeeeeee,14.1,.6,4.5);for(let k=0;k<5;k++)box(.4,.3,.7,[0xe58a2c,0x
 // office (left-back corner) with glass
 box(6.2,.1,5.2,0xb59a7a,-11.4,.02,5.4);
 const gl=new T.MeshLambertMaterial({color:0x9fd6ff,transparent:true,opacity:.28});
-box(6.2,2.6,.05,gl,-11.4,1.3,2.85);box(.05,2.6,5.2,gl,-8.3,1.3,5.4);
+box(6.2,2.6,.05,gl,-11.4,1.3,2.85);box(.05,2.6,1.6,gl,-8.3,1.3,3.6);box(.05,2.6,2.2,gl,-8.3,1.3,6.9);
 sign('COACH OFFICE',2.2,.35,'#1d2350','#fff',26,-9.5,2.8,2.82);
 box(1.8,.08,.8,0x5b3d26,-12.3,.75,6.5);box(1.8,.7,.8,0x5b3d26,-12.3,.35,6.5);box(.5,.45,.5,0x222,-12.3,.4,5.7);box(.6,.4,.05,0x111,-12.3,1.0,6.6);
+function wall(x,z,ry){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;sc.add(g);return g}
+function cert(g,t,x,y){box(.95,.7,.04,0xb8892b,x,y,0,g);const m=new T.Mesh(new T.PlaneGeometry(.84,.58),tex(t,336,232,'#fbf6e6','#1d2350',24));m.position.set(x,y,.025);g.add(m)}
+function medal(g,c,x,y){box(.06,.3,.015,0xc0392b,x,y+.16,.03,g);const d=new T.Mesh(new T.CylinderGeometry(.1,.1,.025,24),new T.MeshStandardMaterial({color:c,metalness:.8,roughness:.3}));d.rotation.x=Math.PI/2;d.position.set(x,y,.04);g.add(d)}
+function board(g,x){box(1.7,.75,.05,0x5b3d26,x,1.1,0,g);[0xffc83d,0xd0d4d8,0xcd7f32,0xffc83d,0xd0d4d8].forEach((c,k)=>medal(g,c,x-.64+k*.32,1.05))}
+const OL=wall(-14.4,0,Math.PI/2);board(OL,-5.2);cert(OL,'CERTIFICATE\nOF ACHIEVEMENT',-3.9,2.05);cert(OL,'NATIONAL\nCHAMPION',-5.2,2.05);cert(OL,'STATE LEVEL\nGOLD MEDAL',-6.5,2.05);
+const OB=wall(0,7.88,Math.PI);board(OB,10.3);cert(OB,'CERTIFICATE\nOF EXCELLENCE',12,1.9);cert(OB,'BEST COACH\nAWARD',13.2,1.9);cert(OB,'CALIBER\nACADEMY',11.1,2.1);
 // ---- people
 function limb(g,w,h,c,x,y,z){const p=new T.Group();p.position.set(x,y,z);box(w,h,w,c,0,-h/2,0,p);g.add(p);return p}
 function person(o){const g=new T.Group(),sk=o.skin||0xc08a60;
@@ -139,13 +165,16 @@ put(person({shirt:0x3b5f9e,pants:0x222,long:1,hair:0x1a1010,sit:1,name:'Priyanka
 // player: black tee, sunglasses, beard (from photo)
 const P=person({shirt:0x141414,pants:0xf0f0f0,skin:0xc99a73,hair:0x0d0d0d,pl:1,name:'Sahaj'});P.position.set(0,2.4,12.6);sc.add(P);
 // ---- controls
-const keys={};let aim=-1,started=false,cy=0,jx=0,jy=0,shots=[],total=0;
+const keys={};let aim=-1,started=false,cy=0,jx=0,jy=0,shots=[],total=0,sel=false,PN='Player',W='pistol',N=40,cnt=0,mt=0,over=false;
 const msg=t=>{$('msg').textContent=t};
-function toggleAim(){if(!started)return;if(aim>=0){aim=-1;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('sight').style.display=$('fireB').style.display='none';return}
- const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}
- aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display='block';$('fireB').style.display='block';shots=[];total=0;msg('')}
+function toggleAim(){if(!started||sel)return;if(aim>=0){aim=-1;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('sight').style.display=$('fireB').style.display=$('sights').style.display='none';return}
+ const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}openSel(l)}
+function ask(t,o,cb){sel=true;$('sel').style.display='flex';$('selT').textContent=t;const r=$('selR');r.innerHTML='';o.forEach(x=>{const b=document.createElement('button');b.textContent=x[0];b.onclick=()=>cb(x[1]);r.appendChild(b)})}
+function closeSel(){sel=false;$('sel').style.display='none'}$('selX').onclick=closeSel;
+function openSel(l){ask('आप क्या खेलना चाहते हैं?',[['🔫 पिस्टल','pistol'],['🎯 राइफल','rifle']],w=>{W=w;ask('मैच चुनिए',[['40 शॉट (4 सीरीज़)',40],['60 शॉट (6 सीरीज़)',60]],n=>{N=n;closeSel();startAim(l)})})}
+function startAim(l){aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display=$('sights').style.display='block';$('fireB').style.display='block';shots=[];total=0;cnt=0;mt=0;over=false;msg('फ्रंट साइट को नॉच/रिंग के बीच मिलाइए, फिर FIRE')}
 function nearLane(){for(let i=0;i<14;i++)if(!occ[i]&&Math.abs(P.position.x-LX(i))<1&&P.position.z<2.8)return i;return -1}
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(e.code=='KeyL')showLB();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
 addEventListener('keyup',e=>keys[e.code]=0);
 $('aimB').onclick=toggleAim;$('fireB').onclick=fire;
 const touch='ontouchstart'in window;if(touch)$('joy').style.display='block';
@@ -157,26 +186,52 @@ function jm(e){const r=jr.getBoundingClientRect();let x=e.clientX-r.left-55,y=e.
 R.domElement.addEventListener('pointerdown',e=>{did=e.pointerId;dx0=e.clientX});
 addEventListener('pointermove',e=>{if(e.pointerId==did&&aim<0){cy-=(e.clientX-dx0)*.006;dx0=e.clientX}});
 addEventListener('pointerup',e=>{if(e.pointerId==did)did=null});
-$('go').onclick=()=>{ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
+$('go').onclick=()=>{PN=($('pn').value||'').trim()||'Player';try{localStorage.setItem('cn',PN)}catch(e){}ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
+
+// ---- leaderboard
+try{const sv=localStorage.getItem('cn');if(sv)$('pn').value=sv}catch(e){}
+let lbW='pistol',lbN=40,lastSaved=null;
+async function doSave(sc){const dc=aim<2;const v=dc?Math.round(sc*10)/10:Math.round(sc);lastSaved={name:PN,weapon:W,shots:N,score:v};
+ const ok=window.saveScore?await window.saveScore(lastSaved):false;
+ const rows=ok&&window.loadScores?await window.loadScores(W,N):null;let rk='';
+ if(rows){const r=rows.filter(x=>x.score>v).length+1;rk=' • आपकी रैंक: #'+r}
+ msg('🏆 '+N+' शॉट का मैच पूरा! कुल '+v+(rk||(ok?'':' (स्कोर सेव नहीं हुआ — इंटरनेट जाँचें)'))+' — FIRE दबाइए')}
+function lbTabs(){const T=$('lbT');T.innerHTML='';[['pistol',40],['pistol',60],['rifle',40],['rifle',60]].forEach(([w,n])=>{const b=document.createElement('button');b.textContent=(w=='pistol'?'पिस्टल ':'राइफल ')+n;if(w==lbW&&n==lbN)b.className='on';b.onclick=()=>{lbW=w;lbN=n;lbTabs();lbLoad()};T.appendChild(b)})}
+async function lbLoad(){const L=$('lbL');L.innerHTML='<div class="lr">लोड हो रहा है…</div>';const rows=window.loadScores?await window.loadScores(lbW,lbN):null;
+ if(!rows){L.innerHTML='<div class="lr">स्कोरबोर्ड नहीं खुल पाया। इंटरनेट जाँचिए।</div>';return}
+ if(!rows.length){L.innerHTML='<div class="lr">अभी कोई स्कोर नहीं। पहले आप बनिए! 🎯</div>';return}
+ L.innerHTML=rows.map((r,i)=>{const me=lastSaved&&r.name==lastSaved.name&&r.score==lastSaved.score&&r.weapon==lastSaved.weapon&&r.shots==lastSaved.shots;const m=i==0?'🥇':i==1?'🥈':i==2?'🥉':'#'+(i+1);const nm=String(r.name).replace(/[<>&]/g,'');return `<div class="lr${me?' me':''}"><b>${m}</b><span>${nm}</span><i>${r.score}</i></div>`}).join('')}
+function showLB(){if(lastSaved){lbW=lastSaved.weapon;lbN=lastSaved.shots}$('lb').style.display='flex';lbTabs();lbLoad()}
+$('lbX').onclick=()=>$('lb').style.display='none';
+window.showLB=showLB;
 // ---- shooting
 const sg=$('sight').getContext('2d');let ch={x:110,y:110};
-function fire(){if(aim<0)return;if(shots.length>=10){shots=[];total=0}
+function fire(){if(aim<0||sel)return;if(over){toggleAim();return}if(shots.length>=10){shots=[];total=0;msg('')}
  const d=Math.hypot(ch.x-110,ch.y-110);let s=Math.max(0,10.9-d/10.2);s=aim<2?Math.round(s*10)/10:Math.floor(s);
  shots.push({x:ch.x,y:ch.y,s});total=Math.round((total+s)*10)/10;beep();
- if(shots.length==10)msg('सीरीज़ पूरी! कुल '+total+' / '+(aim<2?'109.0':'100')+' — फिर FIRE दबाएँ')}
+ cnt++;mt=Math.round((mt+s)*10)/10;const dc=aim<2,mx=N*(dc?10.9:10);
+ if(cnt>=N){over=true;doSave(mt);msg('🏆 '+N+' शॉट का मैच पूरा! कुल '+mt.toFixed(dc?1:0)+' / '+mx.toFixed(dc?1:0)+' — बाहर निकलने के लिए FIRE')}
+ else if(shots.length==10)msg('सीरीज़ '+cnt/10+' पूरी: '+total+' / '+(dc?'109.0':'100')+' — अगली सीरीज़ के लिए FIRE')}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=120;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.12);o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function drawSight(t){sg.fillStyle='#fff';sg.fillRect(0,0,220,220);sg.fillStyle='#111';sg.beginPath();sg.arc(110,110,66,0,7);sg.fill();
  sg.strokeStyle='#888';sg.lineWidth=1;for(let r=11;r<=110;r+=11){sg.strokeStyle=r<=66?'#fff':'#888';sg.beginPath();sg.arc(110,110,r,0,7);sg.stroke()}
  for(const s of shots){sg.fillStyle='#e5392f';sg.beginPath();sg.arc(s.x,s.y,4,0,7);sg.fill()}
- const a=45*(.65+.35*Math.sin(t*.8));ch.x=110+Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;ch.y=110+Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
- sg.strokeStyle='#2a6df4';sg.lineWidth=2;sg.beginPath();sg.moveTo(ch.x-14,ch.y);sg.lineTo(ch.x+14,ch.y);sg.moveTo(ch.x,ch.y-14);sg.lineTo(ch.x,ch.y+14);sg.stroke()}
+ const a=(W=='pistol'?54:40)*(.65+.35*Math.sin(t*.8));ch.x=110+Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;ch.y=110+Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
+ sg.strokeStyle='#2a6df4';sg.lineWidth=2;sg.beginPath();sg.moveTo(ch.x-14,ch.y);sg.lineTo(ch.x+14,ch.y);sg.moveTo(ch.x,ch.y-14);sg.lineTo(ch.x,ch.y+14);sg.stroke();sights()}
+const SG=$('sights'),sx=SG.getContext('2d');
+function sights(){const w=SG.width=innerWidth,h=SG.height=innerHeight,u=Math.min(w,h)/420,cx=w/2,cy=h*.42,ox=(ch.x-110)*1.1*u,oy=(ch.y-110)*1.1*u,pr=W=='rifle'?118:90;
+ sx.fillStyle='#fff';sx.beginPath();sx.arc(cx,cy,pr*u,0,7);sx.fill();sx.fillStyle='#111';sx.beginPath();sx.arc(cx,cy,24*u,0,7);sx.fill();
+ for(const q of shots){sx.fillStyle='#e5392f';sx.beginPath();sx.arc(cx+(q.x-110)*.25*u,cy+(q.y-110)*.25*u,2.5*u,0,7);sx.fill()}
+ sx.fillStyle='#111';
+ if(W=='pistol'){const y=cy+24*u;sx.fillRect(cx-150*u,y,126*u,h);sx.fillRect(cx+24*u,y,126*u,h);sx.fillRect(cx-24*u,y+62*u,48*u,h);sx.fillRect(cx-16*u+ox,y+oy,32*u,h)}
+ else{sx.beginPath();sx.rect(0,0,w,h);sx.arc(cx,cy,120*u,0,7);sx.fill('evenodd');sx.strokeStyle='#111';sx.lineWidth=7*u;sx.beginPath();sx.arc(cx+ox,cy+oy,42*u,0,7);sx.stroke()}}
 // ---- movement
 const gy=z=>z>8?Math.min(2.4,Math.ceil((z-8)/.8)*.4):0;
-function ok(x,z){if(z>7.8)return Math.abs(x)<1.5&&z<13.1;if(Math.abs(x)>14||z<.9)return false;return !(x<-8.1&&z>2.7)}
+function ok(x,z){if(z>7.8)return Math.abs(x)<1.5&&z<13.1;if(Math.abs(x)>14||z<.9)return false;if(x<-8.1&&z>2.7){if(x>-8.7)return z>4.5&&z<5.7;return x>-14.1&&z<7.6&&!(x<-11.2&&x>-13.4&&z>5.4&&z<7.1)}return true}
 let last=performance.now(),t=0;
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3);last=n;t+=dt;
  let mv=0;
- if(started&&aim<0){let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+jy;
+ if(started&&aim<0&&!sel){let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+jy;
   if(keys.KeyQ)cy+=dt*2;if(keys.KeyE)cy-=dt*2;
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const vx=-Math.sin(cy)*iy+Math.cos(cy)*ix,vz=-Math.cos(cy)*iy-Math.sin(cy)*ix;
@@ -189,12 +244,12 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
   if(P.position.z<7.4){cam.position.z=Math.min(cam.position.z,7.5);cam.position.x=Math.max(-14.2,Math.min(14.2,cam.position.x));cam.position.y=Math.min(cam.position.y,3.2)}
   else{cam.position.x=Math.max(-1.8,Math.min(1.8,cam.position.x));cam.position.z=Math.min(cam.position.z,13.3)}
   cam.lookAt(P.position.x,P.position.y+1.2,P.position.z);
-  const l2=nearLane();msg(l2>=0?'लेन '+(l2+1)+(l2<2?' (EST)':'')+' खाली है — AIM / F दबाएँ':(P.position.z>8?'सीढ़ियाँ उतरकर अंदर जाइए ⬇':''))}
+  const l2=nearLane();msg(l2>=0?'लेन '+(l2+1)+(l2<2?' (EST)':'')+' खाली है — AIM / F दबाएँ':(P.position.z>8?'सीढ़ियाँ उतरकर अंदर जाइए ⬇':(P.position.x<-8.5&&P.position.z>2.9?'कोच ऑफ़िस — दीवारों पर मेडल और सर्टिफ़िकेट 🏅':'')))}
  else if(aim>=0){cam.position.set(LX(aim),1.5,1.4);cam.lookAt(LX(aim),1.35,-10.5);drawSight(t)}
  if(started&&t>ns){ns=t+1+Math.random();const q=npcs[Math.floor(Math.random()*npcs.length)];q.rc=1;snd(q.position.x)}
  npcs.forEach(p=>{const r=Math.max(0,p.rc||0);p.rc=r-dt*6;p.aR.rotation.x=(p.rifle?-1.3:-1.5)+Math.sin(t*1.2+p.ph)*.02+r*.07;p.rotation.y=Math.PI+Math.sin(t*.8+p.ph)*.025;p.position.z=.95+r*.03;if(p.rifle)p.aL.rotation.x=-1+r*.05});
  coach.position.x=5+Math.sin(t*.25)*4;coach.rotation.y=Math.cos(t*.25)>0?Math.PI/2:-Math.PI/2;coach.lL.rotation.x=Math.sin(t*5)*.5;coach.lR.rotation.x=-Math.sin(t*5)*.5;
- $('hud').innerHTML=aim>=0?`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • शॉट ${shots.length}/10 • आख़िरी: ${shots.length?shots[shots.length-1].s:'-'} • कुल: ${total}`:'<b>CALIBER Academy</b>';
+ $('hud').innerHTML=aim>=0?`<b>लेन ${aim+1}${aim<2?' • EST':''} • ${W=='pistol'?'पिस्टल':'राइफल'} • ${N} शॉट मैच</b><br>सीरीज़ ${Math.max(1,Math.ceil(cnt/10))}/${N/10} • शॉट ${cnt}/${N} • आख़िरी: ${shots.length?shots[shots.length-1].s:'-'}<br>सीरीज़ कुल: ${total} • मैच कुल: ${mt}`:'<b>CALIBER Academy</b>';
  R.render(sc,cam)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 cam.position.set(0,4.6,16);cam.lookAt(0,1,8);requestAnimationFrame(loop);
