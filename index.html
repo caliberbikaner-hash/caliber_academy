@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f2c230">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icon-192.png">
 <title>Caliber Shooting Sports Academy – 3D Game</title>
 <style>
 :root{--bg:#10141a;--fg:#fff;--ac:#f2c230}
@@ -83,12 +78,14 @@ box(3,2.6,.1,0x20353a,0,1.3,7.95).material.transparent=true;
 // lanes
 const LX=i=>-13+2*i,occ=Array(14).fill(true);[0,4,8,11].forEach(i=>occ[i]=false);
 function paper(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#111';g.beginPath();g.arc(64,64,38,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;for(let r=8;r<38;r+=8){g.beginPath();g.arc(64,64,r,0,7);g.stroke()}return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})}
-const pm=paper();
+const TG={pistol:{R10:5.75,st:8,Rb:29.75,R1:77.75},rifle:{R10:.25,st:2.5,Rb:15.25,R1:22.75}};
+function paperT(k){const q=TG[k],c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),m=118/q.R1;g.fillStyle='#fff';g.fillRect(0,0,256,256);g.fillStyle='#111';g.beginPath();g.arc(128,128,q.Rb*m,0,7);g.fill();for(let n=0;n<10;n++){const r=(q.R10+n*q.st)*m;g.strokeStyle=r<q.Rb*m?'#fff':'#111';g.lineWidth=1.5;g.beginPath();g.arc(128,128,Math.max(r,.8),0,7);g.stroke()}return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})}
+const pm=paperT('pistol'),pmR=paperT('rifle'),tm=[];
 for(let i=0;i<14;i++){const x=LX(i);
  box(1.7,1,.9,0xf2f2f2,x,.5,-.1);box(.04,.5,.9,0xdddddd,x+1,1.25,-.1);
  sign(String(i+1),.4,.3,'#fff','#c00',70,x,.62,.36);
  if(i<2){box(.5,.7,.15,0x2d7a4a,x,1.35,-10.6);sign('EST',.4,.25,'#fff','#2d7a4a',60,x,1.35,-10.52);}
- else{const m=new T.Mesh(new T.PlaneGeometry(.45,.45),pm);m.position.set(x,1.35,-10.6);sc.add(m)}
+ else{const m=new T.Mesh(new T.PlaneGeometry(.45,.45),pm);m.position.set(x,1.35,-10.6);sc.add(m);tm[i]=m}
 }
 for(const x of[-6,0,6]){box(.4,3.4,.4,0xffffff,x,1.7,-.3);sign('DISCIPLINE\nCREATES\nCHAMPIONS',.35,2,'#fff','#c22',22,x,1.9,-.09)}
 sign('SAFETY FIRST\nKeep muzzle in safe direction',3,.7,'#c22','#fff',22,14.38,2.3,-5,-Math.PI/2);
@@ -165,19 +162,19 @@ for(let i=0;i<14;i++)if(occ[i]){const rif=false;
 [3,6,9].forEach(i=>put(person({shirt:0xffffff,pants:0x222}),LX(i)+.9,1.9,Math.PI));
 for(let k=0;k<5;k++){const x=-5+2*k;box(.5,.06,.5,0x4a3426,x,.45,4.8);box(.5,.5,.06,0x4a3426,x,.75,4.55);box(.06,.45,.06,0x333,x,.22,4.8);
  if(k%2==0)put(person({shirt:rnd(tees),pants:rnd(pants),sit:1}),x,4.8,Math.PI)}
-const coach=put(person({shirt:0xffffff,pants:0x1f2430,name:'Sunil Sir (Director)'}),3,2.4,0);
-put(person({shirt:0x3b5f9e,pants:0x222,long:1,hair:0x1a1010,sit:1,name:'Priyanka Mam'}),-12.3,6.1,0).position.y=.05;
+const coach=put(person({shirt:0xffffff,pants:0x1f2430,name:'Director / Coach'}),3,2.4,0);
+put(person({shirt:0x3b5f9e,pants:0x222,long:1,hair:0x1a1010,sit:1,name:'Coach'}),-12.3,6.1,0).position.y=.05;
 // player: black tee, sunglasses, beard (from photo)
 const P=person({shirt:0x141414,pants:0xf0f0f0,skin:0xc99a73,hair:0x0d0d0d,pl:1,name:'Sahaj'});P.position.set(0,2.4,12.6);sc.add(P);
 // ---- controls
 const keys={};let aim=-1,started=false,cy=0,jx=0,jy=0,shots=[],total=0,sel=false,PN='Player',W='pistol',N=40,cnt=0,mt=0,over=false;
 const msg=t=>{$('msg').textContent=t};
-function toggleAim(){if(!started||sel)return;if(aim>=0){aim=-1;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('sight').style.display=$('fireB').style.display=$('sights').style.display='none';return}
+function toggleAim(){if(!started||sel)return;if(aim>=0){tm[aim]&&(tm[aim].material=pm);aim=-1;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('sight').style.display=$('fireB').style.display=$('sights').style.display='none';return}
  const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}openSel(l)}
-function ask(t,o,cb){sel=true;$('sel').style.display='flex';$('selT').textContent=t;const r=$('selR');r.innerHTML='';o.forEach(x=>{const b=document.createElement('button');b.textContent=x[0];b.onclick=()=>cb(x[1]);r.appendChild(b)})}
+function ask(t,o,cb){sel=true;$('sel').style.display='flex';$('selT').textContent=t;const r=$('selR');r.innerHTML='';o.forEach(x=>{const b=document.createElement('button');b.textContent=x[0];b.onclick=()=>{reqMotion();cb(x[1])};r.appendChild(b)})}
 function closeSel(){sel=false;$('sel').style.display='none'}$('selX').onclick=closeSel;
 function openSel(l){ask('आप क्या खेलना चाहते हैं?',[['🔫 पिस्टल','pistol'],['🎯 राइफल','rifle']],w=>{W=w;ask('मैच चुनिए',[['40 शॉट (4 सीरीज़)',40],['60 शॉट (6 सीरीज़)',60]],n=>{N=n;closeSel();startAim(l)})})}
-function startAim(l){aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display=$('sights').style.display='block';$('fireB').style.display='block';shots=[];total=0;cnt=0;mt=0;over=false;msg('फ्रंट साइट को नॉच/रिंग के बीच मिलाइए, फिर FIRE')}
+function startAim(l){aim=l;mb=null;tiltX=tiltY=0;tm[l]&&(tm[l].material=W=='rifle'?pmR:pm);P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display=$('sights').style.display='block';$('fireB').style.display='block';shots=[];total=0;cnt=0;mt=0;over=false;msg('फ्रंट साइट को नॉच/रिंग के बीच मिलाइए, फिर FIRE')}
 function nearLane(){for(let i=0;i<14;i++)if(!occ[i]&&Math.abs(P.position.x-LX(i))<1&&P.position.z<2.8)return i;return -1}
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(e.code=='KeyL')showLB();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
 addEventListener('keyup',e=>keys[e.code]=0);
@@ -191,7 +188,7 @@ function jm(e){const r=jr.getBoundingClientRect();let x=e.clientX-r.left-55,y=e.
 R.domElement.addEventListener('pointerdown',e=>{did=e.pointerId;dx0=e.clientX});
 addEventListener('pointermove',e=>{if(e.pointerId==did&&aim<0){cy-=(e.clientX-dx0)*.006;dx0=e.clientX}});
 addEventListener('pointerup',e=>{if(e.pointerId==did)did=null});
-$('go').onclick=()=>{PN=($('pn').value||'').trim()||'Player';try{localStorage.setItem('cn',PN)}catch(e){}ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
+$('go').onclick=()=>{reqMotion();PN=($('pn').value||'').trim()||'Player';try{localStorage.setItem('cn',PN)}catch(e){}ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
 
 // ---- leaderboard
 try{const sv=localStorage.getItem('cn');if(sv)$('pn').value=sv}catch(e){}
@@ -209,23 +206,30 @@ async function lbLoad(){const L=$('lbL');L.innerHTML='<div class="lr">लोड 
 function showLB(){if(lastSaved){lbW=lastSaved.weapon;lbN=lastSaved.shots}$('lb').style.display='flex';lbTabs();lbLoad()}
 $('lbX').onclick=()=>$('lb').style.display='none';
 window.showLB=showLB;
+// ---- phone motion
+let tiltX=0,tiltY=0,mb=null,mOn=false;
+function onOri(e){if(e.gamma==null)return;const an=(screen.orientation&&screen.orientation.angle)||window.orientation||0;let x,y;const g=e.gamma,b=e.beta;
+ if(an==90||an==-270){x=b;y=-g}else if(an==270||an==-90){x=-b;y=g}else{x=g;y=b}
+ if(!mb)mb={x,y};mb.x+=(x-mb.x)*.003;mb.y+=(y-mb.y)*.003;
+ tiltX=Math.max(-70,Math.min(70,(x-mb.x)*3));tiltY=Math.max(-70,Math.min(70,(y-mb.y)*3))}
+async function reqMotion(){if(mOn)return;try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return}window.addEventListener('deviceorientation',onOri);mOn=true}catch(e){}}
 // ---- shooting
 const sg=$('sight').getContext('2d');let ch={x:110,y:110};
 function fire(){if(aim<0||sel)return;if(over){toggleAim();return}if(shots.length>=10){shots=[];total=0;msg('')}
- const d=Math.hypot(ch.x-110,ch.y-110);let s=Math.max(0,10.9-d/10.2);s=aim<2?Math.round(s*10)/10:Math.floor(s);
+ const G=TG[W],r=Math.hypot(ch.x-110,ch.y-110)*G.R1/100;let s=r>G.R1?0:r<=G.R10?10.9-.9*r/G.R10:Math.max(0,10-(r-G.R10)/G.st);s=aim<2?Math.round(s*10)/10:Math.floor(s);
  shots.push({x:ch.x,y:ch.y,s});total=Math.round((total+s)*10)/10;beep();
  cnt++;mt=Math.round((mt+s)*10)/10;const dc=aim<2,mx=N*(dc?10.9:10);
  if(cnt>=N){over=true;doSave(mt);msg('🏆 '+N+' शॉट का मैच पूरा! कुल '+mt.toFixed(dc?1:0)+' / '+mx.toFixed(dc?1:0)+' — बाहर निकलने के लिए FIRE')}
  else if(shots.length==10)msg('सीरीज़ '+cnt/10+' पूरी: '+total+' / '+(dc?'109.0':'100')+' — अगली सीरीज़ के लिए FIRE')}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=120;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.12);o.start();o.stop(a.currentTime+.12)}catch(e){}}
-function drawSight(t){sg.fillStyle='#fff';sg.fillRect(0,0,220,220);sg.fillStyle='#111';sg.beginPath();sg.arc(110,110,66,0,7);sg.fill();
- sg.strokeStyle='#888';sg.lineWidth=1;for(let r=11;r<=110;r+=11){sg.strokeStyle=r<=66?'#fff':'#888';sg.beginPath();sg.arc(110,110,r,0,7);sg.stroke()}
+function drawSight(t){const G=TG[W],m=100/G.R1;sg.fillStyle='#fff';sg.fillRect(0,0,220,220);sg.fillStyle='#111';sg.beginPath();sg.arc(110,110,G.Rb*m,0,7);sg.fill();
+ for(let n=0;n<10;n++){const r=(G.R10+n*G.st)*m;sg.strokeStyle=r<G.Rb*m?'#fff':'#888';sg.lineWidth=1;sg.beginPath();sg.arc(110,110,Math.max(r,1),0,7);sg.stroke()}
  for(const s of shots){sg.fillStyle='#e5392f';sg.beginPath();sg.arc(s.x,s.y,4,0,7);sg.fill()}
- const a=(W=='pistol'?54:40)*(.65+.35*Math.sin(t*.8));ch.x=110+Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;ch.y=110+Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
- sg.strokeStyle='#2a6df4';sg.lineWidth=2;sg.beginPath();sg.moveTo(ch.x-14,ch.y);sg.lineTo(ch.x+14,ch.y);sg.moveTo(ch.x,ch.y-14);sg.lineTo(ch.x,ch.y+14);sg.stroke();sights()}
+ const q=t*.5,a=(W=='pistol'?30:24)*(.7+.3*Math.sin(q*.6));ch.x=110+Math.sin(q*1.1)*a+Math.sin(q*2.3+1)*a*.25+Math.sin(t*5)*a*.03;ch.y=110+Math.cos(q*.9)*a*.85+Math.sin(q*1.9)*a*.3+Math.sin(t*4.2)*a*.03;ch.x+=tiltX;ch.y+=tiltY;
+ sights()}
 const SG=$('sights'),sx=SG.getContext('2d');
-function sights(){const w=SG.width=innerWidth,h=SG.height=innerHeight,u=Math.min(w,h)/420,cx=w/2,cy=h*.42,ox=(ch.x-110)*1.1*u,oy=(ch.y-110)*1.1*u,pr=W=='rifle'?118:90;
- sx.fillStyle='#fff';sx.beginPath();sx.arc(cx,cy,pr*u,0,7);sx.fill();sx.fillStyle='#111';sx.beginPath();sx.arc(cx,cy,24*u,0,7);sx.fill();
+function sights(){const w=SG.width=innerWidth,h=SG.height=innerHeight,u=Math.min(w,h)/420,cx=w/2,cy=h*.42,ox=(ch.x-110)*1.1*u,oy=(ch.y-110)*1.1*u,pr=W=='rifle'?118:90,G=TG[W],kk=24*u/G.Rb;
+ sx.fillStyle='#fff';sx.beginPath();sx.arc(cx,cy,pr*u,0,7);sx.fill();sx.fillStyle='#111';sx.beginPath();sx.arc(cx,cy,24*u,0,7);sx.fill();for(let n=0;n<10;n++){const r=(G.R10+n*G.st)*kk;sx.strokeStyle=r<24*u?'#fff':'#888';sx.lineWidth=Math.max(1,.8*u);sx.beginPath();sx.arc(cx,cy,Math.max(r,.5*u),0,7);sx.stroke()}
  for(const q of shots){sx.fillStyle='#e5392f';sx.beginPath();sx.arc(cx+(q.x-110)*.25*u,cy+(q.y-110)*.25*u,2.5*u,0,7);sx.fill()}
  sx.fillStyle='#111';
  if(W=='pistol'){const y=cy+24*u;sx.fillRect(cx-150*u,y,126*u,h);sx.fillRect(cx+24*u,y,126*u,h);sx.fillRect(cx-24*u,y+62*u,48*u,h);sx.fillRect(cx-16*u+ox,y+oy,32*u,h)}
@@ -258,6 +262,4 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
  R.render(sc,cam)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 cam.position.set(0,4.6,16);cam.lookAt(0,1,8);requestAnimationFrame(loop);
-</script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
-</body></html>
+</script></body></html>
